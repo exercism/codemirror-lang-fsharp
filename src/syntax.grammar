@@ -1,30 +1,484 @@
-@top Program { expression* }
+// A Lezer grammar for F#.
+//
+// F# uses the offside rule: indentation decides where a block ends.
+// The external tokenizer in tokens.ts tracks the indentation and emits
+// three zero-width tokens: blockStart where a block begins, blockSep
+// between two lines of a block that start at the same column, and
+// blockEnd where a block ends.
 
-@skip { LineComment | whitespace }
+@precedence {
+  tarray @left,
+  tapp @left,
+  ttuple @left,
+  tarrow @right,
+  member @left,
+  prefix,
+  app @left,
+  pow @right,
+  mul @left,
+  add @left,
+  typetest @left,
+  cons @right,
+  concat @right,
+  compare @left,
+  cast @left,
+  comma @left,
+  assign @right,
+  typed @left,
+  yield,
+  ptypetest,
+  pcons @right,
+  pas @left,
+  pand @left,
+  por @left,
+  ptuple @left,
+  ptyped @left
+}
 
-expression {
-  literal
+@top Program {
+  blockSep? (blockItem ((blockSep | ";;") blockItem)*)? ";;"?
+}
+
+@context trackLayout from "./tokens"
+
+@external tokens comments from "./tokens" { BlockComment }
+
+@external tokens layout from "./tokens" { blockStart, blockSep, blockEnd }
+
+@external tokens numbers from "./tokens" { Number }
+
+@external tokens angles from "./tokens" { typeArgsOpen, typeArgsClose }
+
+Block { blockStart blockItem ((blockSep | ";") blockItem)* ";"? blockEnd }
+
+blockItem {
+  LetDeclaration |
+  DoDeclaration |
+  OpenDeclaration |
+  TypeDeclaration |
+  ModuleDeclaration |
+  NamespaceDeclaration |
+  ExceptionDeclaration |
+  Attributes |
+  expr
+}
+
+// Declarations
+
+LetDeclaration {
+  Attributes? (kw<"let"> | kw<"use"> | bang<"let!"> | bang<"use!">)
+  kw<"rec">? Binding (kw<"and"> Binding)* (kw<"in"> expr)?
+}
+
+Binding {
+  modifier* bindingHead TypeParameters? patternAtom* ReturnType? "=" Block
+}
+
+bindingHead {
+  patternAtom ("," patternAtom)* |
+  ActivePatternDefinition
+}
+
+ActivePatternDefinition { "(" "|" UnionCaseDefinition ("|" UnionCaseDefinition)* "|" ")" }
+
+ReturnType { ":" type }
+
+modifier { kw<"mutable"> | kw<"inline"> | access }
+
+access { kw<"private"> | kw<"internal"> | kw<"public"> }
+
+DoDeclaration { (kw<"do"> | bang<"do!">) Block }
+
+OpenDeclaration { kw<"open"> kw<"type">? qualifiedName }
+
+NamespaceDeclaration { kw<"namespace"> kw<"rec">? qualifiedName }
+
+ModuleDeclaration {
+  Attributes? kw<"module"> access? kw<"rec">? ModuleName ("." ModuleName)* ("=" Block)?
+}
+
+ExceptionDeclaration { kw<"exception"> UnionCaseDefinition (kw<"of"> unionFields)? }
+
+TypeDeclaration { Attributes? kw<"type"> typeDefinition (kw<"and"> typeDefinition)* }
+
+typeDefinition {
+  Attributes? access? TypeDefinition TypeParameters? PrimaryConstructor? (kw<"as"> VariableDefinition)? ("=" TypeBody)?
+}
+
+TypeParameters { typeArgsOpen typeParameter ("," typeParameter)* typeArgsClose }
+
+typeParameter { Attributes? (TypeVariable | TypeDefinition) }
+
+PrimaryConstructor { access? "(" pattern? ")" }
+
+TypeBody { blockStart typeBodyItem ((blockSep | ";") typeBodyItem)* blockEnd }
+
+typeBodyItem {
+  UnionCases |
+  RecordType |
+  TypeAbbreviation |
+  MemberDeclaration |
+  AbstractMemberDeclaration |
+  ValueFieldDeclaration |
+  InheritDeclaration |
+  InterfaceImplementation |
+  ConstructorDeclaration |
+  LetDeclaration |
+  DoDeclaration |
+  TypeAugmentation |
+  Attributes |
+  kw<"struct"> | kw<"class"> | kw<"interface"> | kw<"end">
+}
+
+TypeAbbreviation[@dynamicPrecedence=1] { type }
+
+UnionCases {
+  "|" UnionCase ("|" UnionCase)* |
+  UnionCase ("|" UnionCase)*
+}
+
+UnionCase { Attributes? UnionCaseDefinition (kw<"of"> unionFields | "=" literal)? }
+
+unionFields { unionField ("*" unionField)* }
+
+unionField { (FieldDefinition ":")? typeNoTuple }
+
+RecordType { "{" (recordTypeField ((blockSep | ";") recordTypeField)* ";"?)? "}" }
+
+recordTypeField { Attributes? kw<"mutable">? FieldDefinition ":" type }
+
+TypeAugmentation { kw<"with"> TypeBody kw<"end">? }
+
+MemberDeclaration {
+  Attributes? memberKeyword access? memberBody
+}
+
+memberKeyword {
+  kw<"static">? (kw<"member"> | kw<"override"> | kw<"default">)
+}
+
+memberBody {
+  (VariableDefinition ".")? MemberDefinition TypeParameters? patternAtom* ReturnType? "=" Block |
+  (VariableDefinition ".")? MemberDefinition ReturnType? kw<"with"> Accessor (kw<"and"> Accessor)* |
+  kw<"val"> MemberDefinition ReturnType? "=" expr (kw<"with"> identifier ("," identifier)?)?
+}
+
+Accessor { identifier patternAtom* ReturnType? "=" Block }
+
+AbstractMemberDeclaration {
+  Attributes? kw<"static">? kw<"abstract"> kw<"member">? MemberDefinition ":" type (kw<"with"> identifier ("," identifier)?)?
+}
+
+ValueFieldDeclaration { Attributes? kw<"static">? kw<"val"> kw<"mutable">? access? FieldDefinition ":" type }
+
+InheritDeclaration { kw<"inherit"> typeNoTuple parenArguments? }
+
+InterfaceImplementation { kw<"interface"> typeNoTuple (kw<"with"> TypeBody)? }
+
+ConstructorDeclaration { access? kw<"new"> patternAtom (kw<"as"> VariableDefinition)? "=" Block }
+
+Attributes { Attribute+ }
+
+Attribute { "[<" attributeItem (";" attributeItem)* ">]" }
+
+attributeItem { expr }
+
+// Expressions
+
+expr[@isGroup=Expression] {
+  atom |
+  Application |
+  UnaryExpression |
+  BinaryExpression |
+  TupleExpression |
+  AssignmentExpression |
+  TypedExpression |
+  CastExpression |
+  TypeTestExpression |
+  LambdaExpression |
+  FunctionExpression |
+  MatchExpression |
+  IfExpression |
+  TryExpression |
+  ForExpression |
+  WhileExpression |
+  YieldExpression |
+  NewExpression |
+  LazyExpression
+}
+
+Application { expr !app Argument }
+
+Argument { atom }
+
+UnaryExpression { !prefix (AddOp | "-") expr }
+
+BinaryExpression {
+  expr !pow PowOp expr |
+  expr !mul (MulOp | "*") expr |
+  expr !add (AddOp | "-") expr |
+  expr !cons "::" expr |
+  expr !concat (ConcatOp | "@") expr |
+  expr !compare (CompareOp | "=" | "<" | ">" | "&" | "|>" | "&&") expr
+}
+
+TupleExpression { expr !comma "," expr }
+
+AssignmentExpression { expr !assign ("<-" | ":=") expr }
+
+TypedExpression { expr !typed ":" type }
+
+CastExpression { expr !cast (":>" | ":?>") type }
+
+TypeTestExpression { expr !typetest ":?" type }
+
+LambdaExpression { kw<"fun"> patternAtom+ "->" Block }
+
+FunctionExpression { kw<"function"> matchRules }
+
+MatchExpression { (kw<"match"> | bang<"match!">) expr kw<"with"> matchRules }
+
+matchRules { "|"? MatchRule ("|" MatchRule)* }
+
+MatchRule { pattern Guard? "->" Block }
+
+Guard { kw<"when"> expr }
+
+IfExpression {
+  kw<"if"> expr kw<"then"> Block
+  (kw<"elif"> expr kw<"then"> Block)*
+  (kw<"else"> Block)?
+}
+
+TryExpression { kw<"try"> Block (kw<"with"> matchRules | kw<"finally"> Block) }
+
+ForExpression {
+  kw<"for"> pattern kw<"in"> expr (".." expr (".." expr)?)? (kw<"do"> Block kw<"done">? | "->" Block) |
+  kw<"for"> VariableDefinition "=" expr (kw<"to"> | kw<"downto">) expr kw<"do"> Block kw<"done">?
+}
+
+WhileExpression { kw<"while"> expr kw<"do"> Block kw<"done">? }
+
+YieldExpression {
+  !yield (kw<"yield"> | kw<"return"> | bang<"yield!"> | bang<"return!">) expr
+}
+
+NewExpression { kw<"new"> typeNoTuple parenArguments }
+
+parenArguments { Unit | ParenthesizedExpression }
+
+LazyExpression { (kw<"lazy"> | kw<"assert">) Argument }
+
+atom {
+  VariableName |
+  literal |
+  Unit |
+  ParenthesizedExpression |
+  OperatorName { "(" operator ")" } |
+  ListExpression { "[" listBody? "]" } |
+  ArrayExpression { "[|" listBody? "|]" } |
+  RecordExpression { "{" braceBody? "}" } |
+  AnonymousRecordExpression { "{|" braceBody? "|}" } |
+  MemberExpression { atom !member "." PropertyName } |
+  IndexExpression { atom !member ".[" indexBody "]" } |
+  GenericExpression { atom !member TypeArguments } |
+  DerefExpression { "!" atom }
+}
+
+Unit { "(" ")" }
+
+ParenthesizedExpression { "(" parenBody ")" }
+
+parenBody { blockItem ((blockSep | ";") blockItem)* ";"? }
+
+listBody { listItem ((blockSep | ";") listItem)* ";"? }
+
+listItem { blockItem | RangeExpression }
+
+braceBody { braceItem ((blockSep | ";") braceItem)* ";"? }
+
+braceItem {
+  blockItem |
+  RangeExpression |
+  RecordField |
+  RecordCopy { expr kw<"with"> RecordField }
+}
+
+RecordField[@dynamicPrecedence=1] { fieldName "=" expr }
+
+fieldName { FieldName ~field ("." FieldName)* }
+
+RangeExpression { expr ".." expr (".." expr)? }
+
+indexBody {
+  expr ("," expr)* |
+  SliceExpression { expr? ".." expr? }
+}
+
+operator {
+  AddOp | MulOp | PowOp | ConcatOp | CompareOp | "*" | "-" | "=" | "<" | ">" | "::" | "@" | "|>" | "&&" | "!"
 }
 
 literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+  Number |
+  String |
+  Char |
+  Boolean { kw<"true"> | kw<"false"> } |
+  Null { kw<"null"> }
 }
+
+String { StringLiteral | InterpolatedString }
+
+// Patterns
+
+pattern {
+  patternAtom |
+  ConstructorPattern { qualifiedConstructor !app patternAtom } |
+  OrPattern { pattern !por "|" pattern } |
+  AndPattern { pattern !pand "&" pattern } |
+  ConsPattern { pattern !pcons "::" pattern } |
+  TuplePattern { pattern !ptuple "," pattern } |
+  AsPattern { pattern !pas kw<"as"> VariableDefinition } |
+  TypedPattern { pattern !ptyped ":" type } |
+  TypeTestPattern { ":?" typeNoTuple (!ptypetest kw<"as"> VariableDefinition)? }
+}
+
+qualifiedConstructor { qualifiedPrefix? ConstructorName }
+
+qualifiedPrefix { (ModuleReference ".")+ }
+
+patternAtom {
+  qualifiedPrefix? VariableDefinition |
+  literal |
+  NegativeNumber { "-" Number } |
+  ParenthesizedPattern { "(" pattern? ")" } |
+  ListPattern { "[" (pattern ((";" | blockSep) pattern)* ";"?)? "]" } |
+  ArrayPattern { "[|" (pattern ((";" | blockSep) pattern)* ";"?)? "|]" } |
+  RecordPattern { "{" fieldPattern ((";" | blockSep) fieldPattern)* ";"? "}" } |
+  OptionalParameter { "?" VariableDefinition } |
+  AttributedPattern { Attribute patternAtom } |
+  OperatorDefinition { "(" operator ")" }
+}
+
+fieldPattern { FieldName ("." FieldName)* "=" pattern }
+
+// Types
+
+type {
+  typeNoTuple |
+  TupleType { type !ttuple "*" type } |
+  FunctionType { type !tarrow "->" type }
+}
+
+typeNoTuple {
+  typeAtom |
+  TypeApplication { typeNoTuple !tapp qualifiedTypeName } |
+  ArrayType { typeNoTuple !tarray "[" ","* "]" }
+}
+
+typeAtom {
+  qualifiedTypeName |
+  TypeVariable |
+  ParenthesizedType { "(" type ")" } |
+  FlexibleType { "#" typeAtom } |
+  AnonymousRecordType { "{|" (recordTypeField (";" recordTypeField)* ";"?)? "|}" } |
+  StructType { kw<"struct"> "(" type ")" }
+}
+
+qualifiedTypeName { (ModuleReference ".")* TypeName TypeArguments? }
+
+TypeArguments { typeArgsOpen (typeArgument ("," typeArgument)*)? typeArgsClose }
+
+typeArgument { type | Number }
+
+qualifiedName { ModuleReference ("." ModuleReference)* }
+
+// Names
+
+VariableName { identifier ~field }
+VariableDefinition { identifier }
+ConstructorName { identifier }
+ModuleReference { identifier }
+ModuleName { identifier }
+TypeName { identifier ~typeName }
+TypeDefinition { identifier }
+UnionCaseDefinition { identifier ~typeName }
+FieldDefinition { identifier }
+FieldName { identifier }
+PropertyName { identifier }
+MemberDefinition { identifier }
+
+kw<term> { @specialize[@name={term}]<identifier, term> }
+
+bang<term> { @specialize[@name={term}]<bangWord, term> }
+
+@skip { whitespace | LineComment | BlockComment }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
-
-  IntegerLiteral { digit+ }
-
-  FloatingPointLiteral { digit+ "." digit+ }
-
-  BooleanLiteral { "true" | "false" }
-
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  whitespace { ($[ \t\r\n\u{feff}])+ }
 
   LineComment { "//" ![\n]* }
+
+  identifierStart { $[a-zA-Z_\u{a1}-\u{fefe}\u{ff00}-\u{10ffff}] }
+  identifierChar { identifierStart | $[0-9'] }
+  identifier { identifierStart identifierChar* | "``" ![`\n]+ "``" }
+
+  bangWord { $[a-z]+ "!" }
+
+  TypeVariable { "'" identifierStart identifierChar* }
+
+  hex { $[0-9a-fA-F] }
+  escape { "\\" (![xuU] | "x" hex hex | "u" hex hex hex hex | "U" hex hex hex hex hex hex hex hex) }
+
+  Char { "'" (![\\'\n] | escape) "'" "B"? }
+
+  StringLiteral {
+    '"' (![\\"] | escape)* '"' "B"? |
+    '@"' (!["] | '""')* '"' "B"? |
+    '"""' (!["] | '"' !["] | '""' !["])* '"""'
+  }
+
+  InterpolatedString {
+    ("$" | "$@" | "@$") '"' (![\\"] | escape)* '"' |
+    "$" '"""' (!["] | '"' !["] | '""' !["])* '"""'
+  }
+
+  @precedence { Char, TypeVariable }
+
+  opChar { $[!%&*+\-./<=>?@^|~$] }
+
+  AddOp { "+" opChar* | "-" ($[!%&*+\-./<=?@^|~$] opChar* | ">" opChar+) }
+  MulOp { "*" opChar+ | "/" opChar* | "%" opChar* }
+  PowOp { "**" opChar* }
+  ConcatOp { "^" opChar* | "@" opChar+ }
+  CompareOp {
+    "<" ($[!%&*+./<=>?^|~$] opChar* | "-" opChar+) |
+    ">" opChar+ |
+    "=" opChar+ |
+    "|" ($[!%&*+\-./<=?@^|~$] opChar* | ">" opChar+) |
+    "&" ($[!%*+\-./<=>?@^|~$] opChar* | "&" opChar+) |
+    "$" opChar* |
+    "!=" opChar*
+  }
+
+  @precedence { InterpolatedString, StringLiteral, CompareOp, ConcatOp }
+  @precedence { bangWord, identifier }
+  @precedence { AddOp, "->", "-" }
+  @precedence { PowOp, MulOp, "*" }
+  @precedence { ConcatOp, "@" }
+  @precedence { CompareOp, "|>", "<-", "&&", "!", "<", "=", ">", "&", "|" }
+  @precedence { LineComment, MulOp }
+
+  "("[@export=ParenL] ")"[@export=ParenR]
+  "["[@export=BracketL] "]"[@export=BracketR]
+  "{"[@export=BraceL] "}"[@export=BraceR]
+  "[|"[@export=ArrayL] "|]"[@export=ArrayR]
+  "{|"[@export=AnonL] "|}"[@export=AnonR]
+  "|"[@export=bar]
+  "[<" ">]"
+  "." ".." ".[" "," ";" ";;" ":" "::" ":=" ":>" ":?" ":?>" "->" "<-" "=" "<" ">" "*" "-" "@" "!" "?" "#" "&" "&&" "|>"
 }
+
+@external propSource fsharpHighlighting from "./highlight"
 
 @detectDelim

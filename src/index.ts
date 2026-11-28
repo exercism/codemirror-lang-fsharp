@@ -1,21 +1,24 @@
 import { parser } from "./syntax.grammar";
-import { LRLanguage, LanguageSupport } from "@codemirror/language";
-import { styleTags, tags as t } from "@lezer/highlight";
+import {
+  LRLanguage,
+  LanguageSupport,
+  indentNodeProp,
+  foldNodeProp,
+  foldInside,
+  delimitedIndent,
+  TreeIndentContext,
+} from "@codemirror/language";
+
+export { parser };
 
 export const fsharpLanguage = LRLanguage.define({
   name: "fsharp",
   parser: parser.configure({
-    props: [
-      styleTags({
-        LineComment: t.lineComment,
-        IntegerLiteral: t.number,
-        FloatingLiteral: t.float,
-        BooleanLiteral: t.bool,
-      }),
-    ],
+    props: [],
   }),
   languageData: {
-    commentTokens: { line: "//" },
+    commentTokens: { line: "//", block: { open: "(*", close: "*)" } },
+    closeBrackets: { brackets: ["(", "[", "{", '"'] },
   },
 });
 
