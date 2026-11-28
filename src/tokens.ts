@@ -26,8 +26,10 @@ import {
   ArrayR,
   AnonL,
   AnonR,
+  IndexL,
   bar,
   then,
+  _if,
   elif,
   _else,
   _with,
@@ -264,6 +266,17 @@ export const layout = new ExternalTokenizer(
           isBar(input, off) && stack.canShift(bar) && context.parent != null && ahead.column > context.parent.column;
         if (!undentedBar) return input.acceptToken(blockEnd);
       }
+      // A block may start at the column of its parent, as a union type does
+      // when its `|` lines sit under the `type`. Any other line at that column
+      // ends the block.
+      if (
+        ahead.newLine &&
+        context.parent && context.parent.kind != Kind.Bracket &&
+        context.column == context.parent.column &&
+        ahead.column == context.column &&
+        !isBar(input, off)
+      )
+        return input.acceptToken(blockEnd);
       if (isClosingBracket(input, off)) return input.acceptToken(blockEnd);
       if (isBar(input, off) && !stack.canShift(bar)) return input.acceptToken(blockEnd);
       if (isLetter(input.peek(off))) {
@@ -281,7 +294,9 @@ export const layout = new ExternalTokenizer(
     )
       return input.acceptToken(blockSep);
 
-    if (stack.canShift(blockStart)) input.acceptToken(blockStart);
+    // `else if` on one line continues the `if` chain, like `elif`.
+    if (stack.canShift(blockStart) && !(wordAt(input, off) == "if" && stack.canShift(_if)))
+      input.acceptToken(blockStart);
   },
   { contextual: true },
 );
@@ -352,6 +367,7 @@ const openers = new Map<number, number>([
   [BraceL, 1],
   [ArrayL, 2],
   [AnonL, 2],
+  [IndexL, 2],
 ]);
 
 const closers = new Set([ParenR, BracketR, BraceR, ArrayR, AnonR]);

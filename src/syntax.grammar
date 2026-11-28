@@ -102,10 +102,13 @@ ExceptionDeclaration { kw<"exception"> UnionCaseDefinition (kw<"of"> unionFields
 TypeDeclaration { Attributes? kw<"type"> typeDefinition (kw<"and"> typeDefinition)* }
 
 typeDefinition {
-  Attributes? access? TypeDefinition TypeParameters? PrimaryConstructor? (kw<"as"> VariableDefinition)? ("=" TypeBody)?
+  Attributes? access? prefixTypeParameters? (ModuleReference ".")* TypeDefinition TypeParameters? PrimaryConstructor? (kw<"as"> VariableDefinition)?
+  ("=" TypeBody | kw<"with"> TypeBody kw<"end">?)?
 }
 
 TypeParameters { typeArgsOpen typeParameter ("," typeParameter)* typeArgsClose }
+
+prefixTypeParameters { TypeVariable | "(" TypeVariable ("," TypeVariable)* ")" }
 
 typeParameter { Attributes? (TypeVariable | TypeDefinition) }
 
@@ -114,8 +117,8 @@ PrimaryConstructor { access? "(" pattern? ")" }
 TypeBody { blockStart typeBodyItem ((blockSep | ";") typeBodyItem)* blockEnd }
 
 typeBodyItem {
-  UnionCases |
-  RecordType |
+  UnionCases TypeAugmentation? |
+  RecordType TypeAugmentation? |
   TypeAbbreviation |
   MemberDeclaration |
   AbstractMemberDeclaration |
@@ -246,7 +249,7 @@ Guard { kw<"when"> expr }
 
 IfExpression {
   kw<"if"> expr kw<"then"> Block
-  (kw<"elif"> expr kw<"then"> Block)*
+  ((kw<"elif"> | kw<"else"> kw<"if">) expr kw<"then"> Block)*
   (kw<"else"> Block)?
 }
 
@@ -308,7 +311,7 @@ RecordField[@dynamicPrecedence=1] { fieldName "=" expr }
 
 fieldName { FieldName ~field ("." FieldName)* }
 
-RangeExpression { expr ".." expr (".." expr)? }
+RangeExpression { expr ".." expr? (".." expr)? | ".." expr }
 
 indexBody {
   expr ("," expr)* |
@@ -476,7 +479,8 @@ bang<term> { @specialize[@name={term}]<bangWord, term> }
   "{|"[@export=AnonL] "|}"[@export=AnonR]
   "|"[@export=bar]
   "[<" ">]"
-  "." ".." ".[" "," ";" ";;" ":" "::" ":=" ":>" ":?" ":?>" "->" "<-" "=" "<" ">" "*" "-" "@" "!" "?" "#" "&" "&&" "|>"
+  ".["[@export=IndexL]
+  "." ".." "," ";" ";;" ":" "::" ":=" ":>" ":?" ":?>" "->" "<-" "=" "<" ">" "*" "-" "@" "!" "?" "#" "&" "&&" "|>"
 }
 
 @external propSource fsharpHighlighting from "./highlight"
