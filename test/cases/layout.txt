@@ -1,0 +1,112 @@
+# Blocks end where the indentation goes back
+
+let f x =
+    let y = x + 1
+    y * 2
+
+let g = f 3
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(VariableName,AddOp,Number)))),BinaryExpression(VariableName,"*",Number)))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(VariableName,Argument(Number))))))
+
+# Items in a block at the same column
+
+let main () =
+    printfn "a"
+    printfn "b"
+    0
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",")"),"=",Block(Application(VariableName,Argument(String(StringLiteral))),Application(VariableName,Argument(String(StringLiteral))),Number))))
+
+# Pipelines continue a line
+
+let total xs =
+    xs
+    |> List.map (fun x -> x * 2)
+    |> List.sum
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(VariableName,"|>",Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",LambdaExpression(fun,VariableDefinition,"->",Block(BinaryExpression(VariableName,"*",Number))),")")))),"|>",MemberExpression(VariableName,".",PropertyName))))))
+
+# Lambda bodies end at the closing bracket
+
+let ys = List.map (fun x ->
+    let z = x + 1
+    z) [ 1; 2 ]
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",LambdaExpression(fun,VariableDefinition,"->",Block(LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(VariableName,AddOp,Number)))),VariableName)),")"))),Argument(ListExpression("[",Number,";",Number,"]")))))))
+
+# Union cases under the type keyword
+
+type Message =
+| Open
+| Close
+
+type Account = int
+
+==>
+
+Program(TypeDeclaration(type,TypeDefinition,"=",TypeBody(UnionCases("|",UnionCase(UnionCaseDefinition),"|",UnionCase(UnionCaseDefinition)))),TypeDeclaration(type,TypeDefinition,"=",TypeBody(TypeAbbreviation(TypeName))))
+
+# Rules of a function on the lines below it
+
+let describe = function
+    | 0 -> "zero"
+    | _ -> "other"
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(FunctionExpression(function,"|",MatchRule(Number,"->",Block(String(StringLiteral))),"|",MatchRule(VariableDefinition,"->",Block(String(StringLiteral))))))))
+
+# Nested match ends at the outer rule
+
+let f a b =
+    match a with
+    | 1 ->
+        match b with
+        | 2 -> "x"
+        | _ -> "y"
+    | _ -> "z"
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,VariableDefinition,"=",Block(MatchExpression(match,VariableName,with,"|",MatchRule(Number,"->",Block(MatchExpression(match,VariableName,with,"|",MatchRule(Number,"->",Block(String(StringLiteral))),"|",MatchRule(VariableDefinition,"->",Block(String(StringLiteral)))))),"|",MatchRule(VariableDefinition,"->",Block(String(StringLiteral))))))))
+
+# If, else if and else on one level
+
+let sign n =
+    if n > 0 then 1
+    else if n < 0 then -1
+    else 0
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(IfExpression(if,BinaryExpression(VariableName,">",Number),then,Block(Number),else,if,BinaryExpression(VariableName,"<",Number),then,Block(UnaryExpression("-",Number)),else,Block(Number))))))
+
+# Lists split over lines
+
+let pairs =
+    [ ("a", 1)
+      ("b", 2) ]
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",ParenthesizedExpression("(",TupleExpression(String(StringLiteral),",",Number),")"),ParenthesizedExpression("(",TupleExpression(String(StringLiteral),",",Number),")"),"]")))))
+
+# Comments between items
+
+let a = 1
+// a comment
+(* a block
+   comment *)
+let b = 2
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(Number))),LineComment,BlockComment,LetDeclaration(let,Binding(VariableDefinition,"=",Block(Number))))

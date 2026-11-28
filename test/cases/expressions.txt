@@ -1,0 +1,127 @@
+# Numbers, strings and characters
+
+let values = [ 1; 1.5; 2L; 0xFF; 1e3; 3.0m; 'a'; '\n'; "s\"x"; @"c:\x"; """raw "q" """ ]
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",Number,";",Number,";",Number,";",Number,";",Number,";",Number,";",Char,";",Char,";",String(StringLiteral),";",String(StringLiteral),";",String(StringLiteral),"]")))))
+
+# Interpolated strings
+
+let greet name = $"Hello, {name}!"
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(String(InterpolatedString)))))
+
+# Operators
+
+let x = (a + b) * c - d / e ** 2 % 3
+let y = a :: b @ c
+let z = a && b || not c
+let w = a <> b && a >= b
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(ParenthesizedExpression("(",BinaryExpression(VariableName,AddOp,VariableName),")"),"*",VariableName),"-",BinaryExpression(BinaryExpression(VariableName,MulOp,BinaryExpression(VariableName,PowOp,Number)),MulOp,Number))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(VariableName,"::",VariableName),"@",VariableName)))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(VariableName,"&&",VariableName),"||",Application(VariableName,Argument(VariableName)))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(VariableName,CompareOp,VariableName),"&&",BinaryExpression(VariableName,CompareOp,VariableName))))))
+
+# Operator sections and custom operators
+
+let add = (+)
+let times = List.fold (*) 1
+let (>>=) m f = Option.bind f m
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(OperatorName("(",AddOp,")")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(OperatorName("(","*",")"))),Argument(Number))))),LetDeclaration(let,Binding(OperatorDefinition("(",CompareOp,")"),VariableDefinition,VariableDefinition,"=",Block(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(VariableName)),Argument(VariableName))))))
+
+# Ranges and slices
+
+let xs = [ 1 .. 10 ]
+let ys = [| 1 .. 2 .. 9 |]
+let s = "hello".[1..3]
+let t = text[2..]
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",RangeExpression(Number,"..",Number),"]")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(ArrayExpression("[|",RangeExpression(Number,"..",Number,"..",Number),"|]")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(IndexExpression(String(StringLiteral),".[",SliceExpression(Number,"..",Number),"]")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(VariableName,Argument(ListExpression("[",RangeExpression(Number,".."),"]")))))))
+
+# Comprehensions
+
+let squares = [ for x in 1 .. 10 -> x * x ]
+let evens = seq { for x in xs do if x % 2 = 0 then yield x }
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",ForExpression(for,VariableDefinition,in,Number,"..",Number,"->",Block(BinaryExpression(VariableName,"*",VariableName))),"]")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(VariableName,Argument(RecordExpression("{",ForExpression(for,VariableDefinition,in,VariableName,do,Block(IfExpression(if,BinaryExpression(BinaryExpression(VariableName,MulOp,Number),"=",Number),then,Block(YieldExpression(yield,VariableName))))),"}")))))))
+
+# Loops
+
+let run () =
+    for i = 0 to 10 do
+        printfn "%d" i
+    for x in xs do
+        printfn "%d" x
+    while running do
+        step ()
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",")"),"=",Block(ForExpression(for,VariableDefinition,"=",Number,to,Number,do,Block(Application(Application(VariableName,Argument(String(StringLiteral))),Argument(VariableName)))),ForExpression(for,VariableDefinition,in,VariableName,do,Block(Application(Application(VariableName,Argument(String(StringLiteral))),Argument(VariableName)))),WhileExpression(while,VariableName,do,Block(Application(VariableName,Argument(Unit("(",")")))))))))
+
+# Try with and finally
+
+let safe f =
+    try
+        f ()
+    with
+    | :? System.ArgumentException as e -> -1
+    | _ -> 0
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(TryExpression(try,Block(Application(VariableName,Argument(Unit("(",")")))),with,"|",MatchRule(TypeTestPattern(":?",ModuleReference,".",TypeName,as,VariableDefinition),"->",Block(UnaryExpression("-",Number))),"|",MatchRule(VariableDefinition,"->",Block(Number)))))))
+
+# Records, copy and member access
+
+let p = { Name = "a"; Age = 3 }
+let q = { p with Age = 4 }
+let n = p.Name.Length
+let v = dict.[key]
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(RecordExpression("{",RecordField(FieldName,"=",String(StringLiteral)),";",RecordField(FieldName,"=",Number),"}")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(RecordExpression("{",RecordCopy(VariableName,with,RecordField(FieldName,"=",Number)),"}")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(MemberExpression(MemberExpression(VariableName,".",PropertyName),".",PropertyName)))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(IndexExpression(VariableName,".[",VariableName,"]")))))
+
+# Generic calls and casts
+
+let d = Dictionary<string, int>()
+let e = List.empty<int>
+let o = x :> obj
+let i = o :?> int
+let isString = o :? string
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(GenericExpression(VariableName,TypeArguments(TypeName,",",TypeName)),Argument(Unit("(",")")))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(GenericExpression(MemberExpression(VariableName,".",PropertyName),TypeArguments(TypeName))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(CastExpression(VariableName,":>",TypeName)))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(CastExpression(VariableName,":?>",TypeName)))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(TypeTestExpression(VariableName,":?",TypeName)))))
+
+# Computation expressions
+
+let work = async {
+    let! x = fetch ()
+    do! log x
+    return x + 1
+}
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,"=",Block(Application(VariableName,Argument(RecordExpression("{",LetDeclaration("let!",Binding(VariableDefinition,"=",Block(Application(VariableName,Argument(Unit("(",")")))))),DoDeclaration("do!",Block(Application(VariableName,Argument(VariableName)))),YieldExpression(return,BinaryExpression(VariableName,AddOp,Number)),"}")))))))
+
+# Assignment and tuples
+
+let swap (a, b) = b, a
+let update () = cell := 1; arr.[0] <- 2
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",TuplePattern(VariableDefinition,",",VariableDefinition),")"),"=",Block(TupleExpression(VariableName,",",VariableName)))),LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",")"),"=",Block(AssignmentExpression(VariableName,":=",Number),";",AssignmentExpression(IndexExpression(VariableName,".[",Number,"]"),"<-",Number)))))

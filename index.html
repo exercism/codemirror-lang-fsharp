@@ -11,22 +11,27 @@
             import { EditorView, basicSetup } from "codemirror";
             import { fsharp } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `module Shapes
 
-      true
-      false
+type Shape =
+    | Circle of radius: float
+    | Rectangle of width: float * height: float
 
-      # Integers
+let area shape =
+    match shape with
+    | Circle r -> System.Math.PI * r * r
+    | Rectangle (w, h) -> w * h
 
-      5
-      1000
+let total shapes =
+    shapes
+    |> List.map area
+    |> List.sum
 
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+[<EntryPoint>]
+let main _ =
+    printfn "%f" (total [ Circle 1.0; Rectangle (2.0, 3.0) ])
+    0
+`
 
             new EditorView({
               doc: doc,

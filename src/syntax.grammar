@@ -22,6 +22,8 @@
   concat @right,
   compare @left,
   cast @left,
+  and @left,
+  or @left,
   comma @left,
   assign @right,
   typed @left,
@@ -222,7 +224,9 @@ BinaryExpression {
   expr !add (AddOp | "-") expr |
   expr !cons "::" expr |
   expr !concat (ConcatOp | "@") expr |
-  expr !compare (CompareOp | "=" | "<" | ">" | "&" | "|>" | "&&") expr
+  expr !compare (CompareOp | "=" | "<" | ">" | "|>") expr |
+  expr !and ("&&" | "&") expr |
+  expr !or "||" expr
 }
 
 TupleExpression { expr !comma "," expr }
@@ -319,7 +323,7 @@ indexBody {
 }
 
 operator {
-  AddOp | MulOp | PowOp | ConcatOp | CompareOp | "*" | "-" | "=" | "<" | ">" | "::" | "@" | "|>" | "&&" | "!"
+  AddOp | MulOp | PowOp | ConcatOp | CompareOp | "*" | "-" | "=" | "<" | ">" | "::" | "@" | "|>" | "&&" | "||" | "!"
 }
 
 literal {
@@ -336,7 +340,7 @@ String { StringLiteral | InterpolatedString }
 
 pattern {
   patternAtom |
-  ConstructorPattern { qualifiedConstructor !app patternAtom } |
+  ConstructorPattern { qualifiedConstructor (!app patternAtom)+ } |
   OrPattern { pattern !por "|" pattern } |
   AndPattern { pattern !pand "&" pattern } |
   ConsPattern { pattern !pcons "::" pattern } |
@@ -458,10 +462,11 @@ bang<term> { @specialize[@name={term}]<bangWord, term> }
     "<" ($[!%&*+./<=>?^|~$] opChar* | "-" opChar+) |
     ">" opChar+ |
     "=" opChar+ |
-    "|" ($[!%&*+\-./<=?@^|~$] opChar* | ">" opChar+) |
+    "|" ($[!%&*+\-./<=?@^~$] opChar* | ">" opChar+ | "|" opChar+) |
     "&" ($[!%*+\-./<=>?@^|~$] opChar* | "&" opChar+) |
     "$" opChar* |
-    "!=" opChar*
+    "!=" opChar* |
+    "." $[!%&*+\-/<=>?@^|~$] opChar*
   }
 
   @precedence { InterpolatedString, StringLiteral, CompareOp, ConcatOp }
@@ -469,7 +474,7 @@ bang<term> { @specialize[@name={term}]<bangWord, term> }
   @precedence { AddOp, "->", "-" }
   @precedence { PowOp, MulOp, "*" }
   @precedence { ConcatOp, "@" }
-  @precedence { CompareOp, "|>", "<-", "&&", "!", "<", "=", ">", "&", "|" }
+  @precedence { CompareOp, "|>", "<-", "&&", "||", "!", "<", "=", ">", "&", "|", "." }
   @precedence { LineComment, MulOp }
 
   "("[@export=ParenL] ")"[@export=ParenR]
@@ -480,7 +485,7 @@ bang<term> { @specialize[@name={term}]<bangWord, term> }
   "|"[@export=bar]
   "[<" ">]"
   ".["[@export=IndexL]
-  "." ".." "," ";" ";;" ":" "::" ":=" ":>" ":?" ":?>" "->" "<-" "=" "<" ">" "*" "-" "@" "!" "?" "#" "&" "&&" "|>"
+  "." ".." "," ";" ";;" ":" "::" ":=" ":>" ":?" ":?>" "->" "<-" "=" "<" ">" "*" "-" "@" "!" "?" "#" "&" "&&" "||" "|>"
 }
 
 @external propSource fsharpHighlighting from "./highlight"

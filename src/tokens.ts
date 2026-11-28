@@ -53,9 +53,12 @@ class Context {
     readonly parent: Context | null,
     readonly kind: Kind,
     readonly column: number,
+    // Whether the block's first token is on the same line as the token that
+    // opened it, as in `let f = function`.
+    readonly sameLine = false,
   ) {
     this.hash = parent
-      ? (parent.hash * 31 + column * 4 + kind + 1) | 0
+      ? (parent.hash * 31 + column * 8 + kind * 2 + (sameLine ? 1 : 0) + 1) | 0
       : column;
   }
 }
@@ -196,6 +199,8 @@ function tokenColumn(input: InputStream, start: number): number {
 function wordAt(input: InputStream, off: number): string {
   let word = "";
   for (let ch = input.peek(off); isWordChar(ch); ch = input.peek(++off)) word += String.fromCharCode(ch);
+  // `do!` and `let!` are words of their own.
+  if (input.peek(off) == 33 && input.peek(off + 1) != 61) word += "!";
   return word;
 }
 
@@ -263,7 +268,10 @@ export const layout = new ExternalTokenizer(
         // A `|` may sit to the left of the block it continues, as in
         // `let f = function` followed by its rules on the next lines.
         const undentedBar =
-          isBar(input, off) && stack.canShift(bar) && context.parent != null && ahead.column > context.parent.column;
+          isBar(input, off) &&
+          stack.canShift(bar) &&
+          context.parent != null &&
+          (ahead.column > context.parent.column || (context.sameLine && ahead.column == context.parent.column));
         if (!undentedBar) return input.acceptToken(blockEnd);
       }
       // A block may start at the column of its parent, as a union type does
@@ -375,7 +383,11 @@ const closers = new Set([ParenR, BracketR, BraceR, ArrayR, AnonR]);
 export const trackLayout = new ContextTracker<Context>({
   start: top,
   shift(context, term, stack, input) {
-    if (term == blockStart) return new Context(context, Kind.Block, tokenColumn(input, 0));
+    if (term == blockStart) {
+      const ahead = lookAhead(input, 0);
+      const column = ahead.newLine ? ahead.column : columnAt(input, ahead.offset);
+      return new Context(context, Kind.Block, column, !ahead.newLine);
+    }
     if (term == blockEnd) return context.kind == Kind.Block && context.parent ? context.parent : context;
     const length = openers.get(term);
     if (length != null) return new Context(context, Kind.Bracket, tokenColumn(input, length));

@@ -2,8 +2,8 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-fsharp)
 
-This repo contains the grammar for the F# language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives the CodeMirror 6 editor a Lezer grammar for F#, with highlighting, indentation, folding and autocompletion.
+Exercism uses it in the in-browser editor for the F# track.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,39 +19,46 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-fsharp`
 - Bun: `bun add @exercism/codemirror-lang-fsharp`
 
+## Usage
+
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { fsharp } from "@exercism/codemirror-lang-fsharp";
+
+new EditorView({
+  extensions: [basicSetup, fsharp()],
+  parent: document.body,
+});
+```
+
+## What it does
+
+- It highlights keywords, strings, numbers, comments, definitions, function calls, types, union cases, record fields, attributes and operators.
+- It indents a new line after a line that opens a block, such as one ending in `=`, `->`, `then`, `else`, `do` or `with`, and folds blocks, types, lists, records and block comments.
+- Its autocompletion offers:
+  - keywords, common functions such as `printfn` and `failwith`, built-in types, and snippets for a function, `let rec`, a lambda, `match`, `if`/`then`/`else`, `for`, a record type, a discriminated union and a module.
+  - the functions of `List`, `Seq`, `Array`, `Map`, `Set`, `String`, `Option` and `Result` after the module name and a dot, as in `List.map`.
+  - the names declared in the file that are in scope at the cursor: `let` bindings, parameters, lambda parameters, the variables bound by a match rule or a `for` loop, types, union cases, exceptions and modules.
+
+Nothing is offered inside strings or comments.
+
+## How the grammar reads indentation
+
+F# uses the offside rule: indentation decides where a block ends.
+The layout tokenizer in `src/tokens.ts` adds three invisible tokens that the grammar asks for: one that opens a block, one that separates its items, and one that closes it.
+
+- The file is a block at column 0, so a line at the left margin starts a new declaration.
+- The `=` of a `let`, `type` or `module`, the `->` of a lambda or match rule, and `then`, `else`, `do`, `try` and `finally` open a block at the column of the next token.
+- A line at that column starts the next item, unless it starts with an operator such as `|>` or a word such as `else`, `with` or `and`. Those lines carry on the line above.
+- A line further left closes the block. A `|` may sit to the left of the block it belongs to, as in `let f = function` followed by its rules.
+- A block also closes in front of a closing bracket, or a keyword that can't go inside it. That is how `if a then b else c` works on one line.
+- Inside brackets, a line at the column of the first item starts a new item, as in a list written one item per line.
+
+The same file reads nested block comments, numbers (so that `1..10` is a range), and the angle brackets of type arguments such as `List<int>`.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
-
-## Resources
-
-- [CodeMirror](https://codemirror.net/docs/)
-- [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
-
-## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
-
-```text
-.
-├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
-├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
-├── index.html (dev server file)
-├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
-└── vite.config.js (vite dev server config)
-```
 
 ## Setup
 
@@ -60,16 +67,17 @@ Run `bun install` to install all dependencies.
 ## Developing
 
 To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders `index.html` with some sample F# code.
+
+The grammar is in `src/syntax.grammar`, the external tokenizers are in `src/tokens.ts`, the highlighting is in `src/highlight.ts`, and the completion is in `src/complete.ts` and `src/modules.ts`.
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
+Run `bun run test`. It builds the package and then runs the tests in `test/`.
 
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+- `test/cases/*.txt` hold the grammar tests, in [Lezer's test format](https://lezer.codemirror.net/docs/guide/#running-the-grammar).
+- `test/completion.test.ts` checks what the completion offers at a given position.
+- `test/editor.test.ts` checks the highlighting, indentation and folding.
 
 ## Publishing
 

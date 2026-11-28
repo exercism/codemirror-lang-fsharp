@@ -1,0 +1,96 @@
+# Module, open and namespace
+
+module Bob
+
+open System
+open System.Text
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName),OpenDeclaration(open,ModuleReference),OpenDeclaration(open,ModuleReference,".",ModuleReference))
+
+# Nested modules
+
+module Rules =
+    let a = 1
+
+let b = Rules.a
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName,"=",Block(LetDeclaration(let,Binding(VariableDefinition,"=",Block(Number))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(MemberExpression(VariableName,".",PropertyName)))))
+
+# Let with modifiers, types and recursion
+
+let rec private fib (n: int) : int =
+    if n < 2 then n else fib (n - 1) + fib (n - 2)
+
+let mutable count = 0
+let inline square x = x * x
+
+==>
+
+Program(LetDeclaration(let,rec,Binding(private,VariableDefinition,ParenthesizedPattern("(",TypedPattern(VariableDefinition,":",TypeName),")"),ReturnType(":",TypeName),"=",Block(IfExpression(if,BinaryExpression(VariableName,"<",Number),then,Block(VariableName),else,Block(BinaryExpression(Application(VariableName,Argument(ParenthesizedExpression("(",BinaryExpression(VariableName,"-",Number),")"))),AddOp,Application(VariableName,Argument(ParenthesizedExpression("(",BinaryExpression(VariableName,"-",Number),")"))))))))),LetDeclaration(let,Binding(mutable,VariableDefinition,"=",Block(Number))),LetDeclaration(let,Binding(inline,VariableDefinition,VariableDefinition,"=",Block(BinaryExpression(VariableName,"*",VariableName)))))
+
+# Let rec with and
+
+let rec isEven n = if n = 0 then true else isOdd (n - 1)
+and isOdd n = if n = 0 then false else isEven (n - 1)
+
+==>
+
+Program(LetDeclaration(let,rec,Binding(VariableDefinition,VariableDefinition,"=",Block(IfExpression(if,BinaryExpression(VariableName,"=",Number),then,Block(Boolean(true)),else,Block(Application(VariableName,Argument(ParenthesizedExpression("(",BinaryExpression(VariableName,"-",Number),")"))))))),and,Binding(VariableDefinition,VariableDefinition,"=",Block(IfExpression(if,BinaryExpression(VariableName,"=",Number),then,Block(Boolean(false)),else,Block(Application(VariableName,Argument(ParenthesizedExpression("(",BinaryExpression(VariableName,"-",Number),")")))))))))
+
+# Records and unions
+
+type Person = { Name: string; mutable Age: int }
+
+type Shape =
+    | Circle of radius: float
+    | Rectangle of float * float
+    | Empty
+
+==>
+
+Program(TypeDeclaration(type,TypeDefinition,"=",TypeBody(RecordType("{",FieldDefinition,":",TypeName,";",mutable,FieldDefinition,":",TypeName,"}"))),TypeDeclaration(type,TypeDefinition,"=",TypeBody(UnionCases("|",UnionCase(UnionCaseDefinition,of,FieldDefinition,":",TypeName),"|",UnionCase(UnionCaseDefinition,of,TypeName,"*",TypeName),"|",UnionCase(UnionCaseDefinition)))))
+
+# Generic types and members
+
+type Stack<'T> =
+    { Items: 'T list }
+    member this.Push x = { this with Items = x :: this.Items }
+    static member Empty = { Items = [] }
+
+==>
+
+Program(TypeDeclaration(type,TypeDefinition,TypeParameters(TypeVariable),"=",TypeBody(RecordType("{",FieldDefinition,":",TypeApplication(TypeVariable,TypeName),"}"),MemberDeclaration(member,VariableDefinition,".",MemberDefinition,VariableDefinition,"=",Block(RecordExpression("{",RecordCopy(VariableName,with,RecordField(FieldName,"=",BinaryExpression(VariableName,"::",MemberExpression(VariableName,".",PropertyName)))),"}"))),MemberDeclaration(static,member,MemberDefinition,"=",Block(RecordExpression("{",RecordField(FieldName,"=",ListExpression("[","]")),"}"))))))
+
+# Classes
+
+type Counter(start: int) =
+    let mutable count = start
+    member _.Count = count
+    member this.Increment() = count <- count + 1
+
+==>
+
+Program(TypeDeclaration(type,TypeDefinition,PrimaryConstructor("(",TypedPattern(VariableDefinition,":",TypeName),")"),"=",TypeBody(LetDeclaration(let,Binding(mutable,VariableDefinition,"=",Block(VariableName))),MemberDeclaration(member,VariableDefinition,".",MemberDefinition,"=",Block(VariableName)),MemberDeclaration(member,VariableDefinition,".",MemberDefinition,ParenthesizedPattern("(",")"),"=",Block(AssignmentExpression(VariableName,"<-",BinaryExpression(VariableName,AddOp,Number)))))))
+
+# Active patterns
+
+let (|Even|Odd|) n = if n % 2 = 0 then Even else Odd
+
+==>
+
+Program(LetDeclaration(let,Binding(ActivePatternDefinition("(","|",UnionCaseDefinition,"|",UnionCaseDefinition,"|",")"),VariableDefinition,"=",Block(IfExpression(if,BinaryExpression(BinaryExpression(VariableName,MulOp,Number),"=",Number),then,Block(VariableName),else,Block(VariableName))))))
+
+# Attributes and exceptions
+
+[<EntryPoint>]
+let main argv = 0
+
+exception MyError of string
+
+==>
+
+Program(Attributes(Attribute("[<",VariableName,">]")),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(Number))),ExceptionDeclaration(exception,UnionCaseDefinition,of,TypeName))

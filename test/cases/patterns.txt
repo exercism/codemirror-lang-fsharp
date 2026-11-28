@@ -1,0 +1,36 @@
+# Lists, cons and tuples
+
+let rec sum = function
+    | [] -> 0
+    | [ x ] -> x
+    | x :: rest -> x + sum rest
+
+==>
+
+Program(LetDeclaration(let,rec,Binding(VariableDefinition,"=",Block(FunctionExpression(function,"|",MatchRule(ListPattern("[","]"),"->",Block(Number)),"|",MatchRule(ListPattern("[",VariableDefinition,"]"),"->",Block(VariableName)),"|",MatchRule(ConsPattern(VariableDefinition,"::",VariableDefinition),"->",Block(BinaryExpression(VariableName,AddOp,Application(VariableName,Argument(VariableName))))))))))
+
+# Constructors, guards and as
+
+let f shape =
+    match shape with
+    | Circle r when r > 0.0 -> r
+    | Rectangle (w, h) as rect -> w * h
+    | Some (Ok value) -> value
+    | A | B -> 0
+    | _ -> -1
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(MatchExpression(match,VariableName,with,"|",MatchRule(ConstructorPattern(ConstructorName,VariableDefinition),Guard(when,BinaryExpression(VariableName,">",Number)),"->",Block(VariableName)),"|",MatchRule(AsPattern(ConstructorPattern(ConstructorName,ParenthesizedPattern("(",TuplePattern(VariableDefinition,",",VariableDefinition),")")),as,VariableDefinition),"->",Block(BinaryExpression(VariableName,"*",VariableName))),"|",MatchRule(ConstructorPattern(ConstructorName,ParenthesizedPattern("(",ConstructorPattern(ConstructorName,VariableDefinition),")")),"->",Block(VariableName)),"|",MatchRule(OrPattern(VariableDefinition,"|",VariableDefinition),"->",Block(Number)),"|",MatchRule(VariableDefinition,"->",Block(UnaryExpression("-",Number))))))))
+
+# Records and literals
+
+let g p =
+    match p with
+    | { Name = "Bob"; Age = age } -> age
+    | -1 -> 0
+    | null -> 1
+
+==>
+
+Program(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(MatchExpression(match,VariableName,with,"|",MatchRule(RecordPattern("{",FieldName,"=",String(StringLiteral),";",FieldName,"=",VariableDefinition,"}"),"->",Block(VariableName)),"|",MatchRule(NegativeNumber("-",Number),"->",Block(Number)),"|",MatchRule(Null(null),"->",Block(Number)))))))

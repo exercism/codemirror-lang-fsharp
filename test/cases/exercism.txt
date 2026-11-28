@@ -1,0 +1,88 @@
+# The example solution for two-fer
+
+module TwoFer
+
+let twoFer input =
+    input
+    |> Option.defaultValue  "you"
+    |> sprintf "One for %s, one for me."
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(BinaryExpression(BinaryExpression(VariableName,"|>",Application(MemberExpression(VariableName,".",PropertyName),Argument(String(StringLiteral)))),"|>",Application(VariableName,Argument(String(StringLiteral))))))))
+
+# The example solution for raindrops
+
+module Raindrops
+
+open System
+open System.Globalization
+
+let convert (number:int) =
+    let factors = [(3, "Pling"); (5, "Plang"); (7, "Plong")]
+    let factorStrings = [for (factor, str) in factors do if number % factor = 0 then yield str]
+    match factorStrings with
+    | [] -> number.ToString(CultureInfo.InvariantCulture)
+    | xs -> String.concat "" xs
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName),OpenDeclaration(open,ModuleReference),OpenDeclaration(open,ModuleReference,".",ModuleReference),LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",TypedPattern(VariableDefinition,":",TypeName),")"),"=",Block(LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",ParenthesizedExpression("(",TupleExpression(Number,",",String(StringLiteral)),")"),";",ParenthesizedExpression("(",TupleExpression(Number,",",String(StringLiteral)),")"),";",ParenthesizedExpression("(",TupleExpression(Number,",",String(StringLiteral)),")"),"]")))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(ListExpression("[",ForExpression(for,ParenthesizedPattern("(",TuplePattern(VariableDefinition,",",VariableDefinition),")"),in,VariableName,do,Block(IfExpression(if,BinaryExpression(BinaryExpression(VariableName,MulOp,VariableName),"=",Number),then,Block(YieldExpression(yield,VariableName))))),"]")))),MatchExpression(match,VariableName,with,"|",MatchRule(ListPattern("[","]"),"->",Block(Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",MemberExpression(VariableName,".",PropertyName),")"))))),"|",MatchRule(VariableDefinition,"->",Block(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(String(StringLiteral))),Argument(VariableName)))))))))
+
+# The example solution for hamming
+
+module Hamming
+
+let distance (strand1:string) (strand2:string) =
+    if (strand1.Length <> strand2.Length) then
+        None
+    else
+        Array.zip (strand1.ToCharArray()) (strand2.ToCharArray())
+        |> Array.filter (fun (c1, c2) -> c1 <> c2)
+        |> Array.length
+        |> Some
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName),LetDeclaration(let,Binding(VariableDefinition,ParenthesizedPattern("(",TypedPattern(VariableDefinition,":",TypeName),")"),ParenthesizedPattern("(",TypedPattern(VariableDefinition,":",TypeName),")"),"=",Block(IfExpression(if,ParenthesizedExpression("(",BinaryExpression(MemberExpression(VariableName,".",PropertyName),CompareOp,MemberExpression(VariableName,".",PropertyName)),")"),then,Block(VariableName),else,Block(BinaryExpression(BinaryExpression(BinaryExpression(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",Application(MemberExpression(VariableName,".",PropertyName),Argument(Unit("(",")"))),")"))),Argument(ParenthesizedExpression("(",Application(MemberExpression(VariableName,".",PropertyName),Argument(Unit("(",")"))),")"))),"|>",Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",LambdaExpression(fun,ParenthesizedPattern("(",TuplePattern(VariableDefinition,",",VariableDefinition),")"),"->",Block(BinaryExpression(VariableName,CompareOp,VariableName))),")")))),"|>",MemberExpression(VariableName,".",PropertyName)),"|>",VariableName)))))))
+
+# The example solution for binary-search-tree
+
+module BinarySearchTree
+
+type Node = { left: Node option; value: int; right: Node option }
+
+let left node  = node.left
+let right node = node.right
+let data node = node.value
+
+let private singleton value = { left = None; right = None; value = value }
+
+let rec private insert newValue (tree: Node) =
+    let loop newValue =
+        function
+        | Some x -> Some <| insert newValue x
+        | None   -> Some <| singleton newValue
+
+    match newValue with
+    | x when x <= tree.value ->
+        { tree with left  = loop newValue tree.left }
+    | _ ->
+        { tree with right = loop newValue tree.right }
+
+let sortedData tree =
+    let rec loop =
+        function
+        | Some node -> loop node.left @ [node.value] @ loop node.right
+        | None -> []
+
+    loop <| Some tree
+
+let create =
+    function
+    | []    -> failwith "Cannot create tree from empty list."
+    | x::xs -> List.fold (fun acc elem -> insert elem acc) (singleton x) xs
+
+==>
+
+Program(ModuleDeclaration(module,ModuleName),TypeDeclaration(type,TypeDefinition,"=",TypeBody(RecordType("{",FieldDefinition,":",TypeApplication(TypeName,TypeName),";",FieldDefinition,":",TypeName,";",FieldDefinition,":",TypeApplication(TypeName,TypeName),"}"))),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(MemberExpression(VariableName,".",PropertyName)))),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(MemberExpression(VariableName,".",PropertyName)))),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(MemberExpression(VariableName,".",PropertyName)))),LetDeclaration(let,Binding(private,VariableDefinition,VariableDefinition,"=",Block(RecordExpression("{",RecordField(FieldName,"=",VariableName),";",RecordField(FieldName,"=",VariableName),";",RecordField(FieldName,"=",VariableName),"}")))),LetDeclaration(let,rec,Binding(private,VariableDefinition,VariableDefinition,ParenthesizedPattern("(",TypedPattern(VariableDefinition,":",TypeName),")"),"=",Block(LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(FunctionExpression(function,"|",MatchRule(ConstructorPattern(ConstructorName,VariableDefinition),"->",Block(BinaryExpression(VariableName,CompareOp,Application(Application(VariableName,Argument(VariableName)),Argument(VariableName))))),"|",MatchRule(VariableDefinition,"->",Block(BinaryExpression(VariableName,CompareOp,Application(VariableName,Argument(VariableName))))))))),MatchExpression(match,VariableName,with,"|",MatchRule(VariableDefinition,Guard(when,BinaryExpression(VariableName,CompareOp,MemberExpression(VariableName,".",PropertyName))),"->",Block(RecordExpression("{",RecordCopy(VariableName,with,RecordField(FieldName,"=",Application(Application(VariableName,Argument(VariableName)),Argument(MemberExpression(VariableName,".",PropertyName))))),"}"))),"|",MatchRule(VariableDefinition,"->",Block(RecordExpression("{",RecordCopy(VariableName,with,RecordField(FieldName,"=",Application(Application(VariableName,Argument(VariableName)),Argument(MemberExpression(VariableName,".",PropertyName))))),"}"))))))),LetDeclaration(let,Binding(VariableDefinition,VariableDefinition,"=",Block(LetDeclaration(let,rec,Binding(VariableDefinition,"=",Block(FunctionExpression(function,"|",MatchRule(ConstructorPattern(ConstructorName,VariableDefinition),"->",Block(BinaryExpression(Application(VariableName,Argument(MemberExpression(VariableName,".",PropertyName))),"@",BinaryExpression(ListExpression("[",MemberExpression(VariableName,".",PropertyName),"]"),"@",Application(VariableName,Argument(MemberExpression(VariableName,".",PropertyName))))))),"|",MatchRule(VariableDefinition,"->",Block(ListExpression("[","]"))))))),BinaryExpression(VariableName,CompareOp,Application(VariableName,Argument(VariableName)))))),LetDeclaration(let,Binding(VariableDefinition,"=",Block(FunctionExpression(function,"|",MatchRule(ListPattern("[","]"),"->",Block(Application(VariableName,Argument(String(StringLiteral))))),"|",MatchRule(ConsPattern(VariableDefinition,"::",VariableDefinition),"->",Block(Application(Application(Application(MemberExpression(VariableName,".",PropertyName),Argument(ParenthesizedExpression("(",LambdaExpression(fun,VariableDefinition,VariableDefinition,"->",Block(Application(Application(VariableName,Argument(VariableName)),Argument(VariableName)))),")"))),Argument(ParenthesizedExpression("(",Application(VariableName,Argument(VariableName)),")"))),Argument(VariableName)))))))))
