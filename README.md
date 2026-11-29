@@ -5,7 +5,7 @@
 This package gives the CodeMirror 6 editor a Lezer grammar for F#, with highlighting, indentation, folding and autocompletion.
 Exercism uses it in the in-browser editor for the F# track.
 
-⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
+⚠️ Keep the versions of these dependencies as they are, so that the package works on the Exercism website:
 
 ```json
 "@codemirror/language": "^6.10.1",
@@ -34,18 +34,18 @@ new EditorView({
 ## What it does
 
 - It highlights keywords, strings, numbers, comments, definitions, function calls, types, union cases, record fields, attributes and operators.
-- It indents a new line after a line that opens a block, such as one ending in `=`, `->`, `then`, `else`, `do` or `with`, and folds blocks, types, lists, records and block comments.
+- It indents a new line after a line that opens a block, such as a line that ends in `=`, `->`, `then`, `else`, `do` or `with`, and folds blocks, types, lists, records and block comments.
 - Its autocompletion offers:
   - keywords, common functions such as `printfn` and `failwith`, built-in types, and snippets for a function, `let rec`, a lambda, `match`, `if`/`then`/`else`, `for`, a record type, a discriminated union and a module.
   - the functions of `List`, `Seq`, `Array`, `Map`, `Set`, `String`, `Option` and `Result` after the module name and a dot, as in `List.map`.
   - the names declared in the file that are in scope at the cursor: `let` bindings, parameters, lambda parameters, the variables bound by a match rule or a `for` loop, types, union cases, exceptions and modules.
 
-Nothing is offered inside strings or comments.
+Autocompletion is switched off inside strings and comments.
 
 ## How the grammar reads indentation
 
 F# uses the offside rule: indentation decides where a block ends.
-The layout tokenizer in `src/tokens.ts` adds three invisible tokens that the grammar asks for: one that opens a block, one that separates its items, and one that closes it.
+The layout tokenizer in `src/tokens.ts` adds three invisible tokens for the grammar to use. One opens a block, one separates its items, and one closes it.
 
 - The file is a block at column 0, so a line at the left margin starts a new declaration.
 - The `=` of a `let`, `type` or `module`, the `->` of a lambda or match rule, and `then`, `else`, `do`, `try` and `finally` open a block at the column of the next token.
