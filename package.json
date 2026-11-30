@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-fsharp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "F# language support for CodeMirror",
   "scripts": {
     "prepare": "bun --bun rollup -c",

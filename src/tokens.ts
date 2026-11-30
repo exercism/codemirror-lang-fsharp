@@ -129,10 +129,11 @@ function skipBlockComment(input: InputStream, off: number): number {
     } else if (ch == quote) {
       off++;
       while (input.peek(off) >= 0 && input.peek(off) != quote) {
-        if (input.peek(off) == 92) off++;
+        if (input.peek(off) == 92 && input.peek(off + 1) >= 0) off++;
         off++;
       }
-      off++;
+      // The file can end inside the string.
+      if (input.peek(off) >= 0) off++;
     } else {
       off++;
     }
