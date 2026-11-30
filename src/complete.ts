@@ -3,13 +3,13 @@ import {
   CompletionContext,
   CompletionResult,
   CompletionSource,
-  completeFromList,
   ifNotIn,
   snippetCompletion as snip,
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { SyntaxNode } from "@lezer/common";
 import { moduleMembers } from "./modules";
+import { completeWords } from "./complete-words";
 
 // Nodes where no completion is offered.
 const dontComplete = ["StringLiteral", "InterpolatedString", "Char", "LineComment", "BlockComment"];
@@ -54,7 +54,7 @@ export const snippets: readonly Completion[] = [
 
 const globals = [...keywords, ...functions, ...types, ...modules, ...snippets];
 
-const fromGlobals = completeFromList(globals);
+const fromGlobals = completeWords(globals);
 
 // Keywords, built-in functions and types, core modules and snippets.
 export const globalCompletion: CompletionSource = ifNotIn(dontComplete, (context) => {
